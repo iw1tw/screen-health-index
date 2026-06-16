@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>你的屏幕健康指数</title>
+
+<style>
+:root {
+  --coral: oklch(58% 0.19 20);
+  --coral-deep: oklch(48% 0.18 20);
+  --teal: oklch(55% 0.12 195);
+  --teal-light: oklch(72% 0.08 195);
+  --mustard: oklch(78% 0.16 85);
+  --cream: oklch(97% 0.012 60);
+  --cream-warm: oklch(94% 0.02 50);
+  --surface: oklch(100% 0 0);
+  --text-primary: oklch(18% 0.015 20);
+  --text-secondary: oklch(40% 0.015 20);
+  --text-muted: oklch(60% 0.01 20);
+  --success: oklch(58% 0.15 145);
+  --warning: oklch(70% 0.16 75);
+  --danger: oklch(50% 0.19 25);
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --font-display: 'Georgia', 'Times New Roman', 'Noto Serif SC', serif;
+  --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: clamp(14px, 3.5vw, 18px); -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: var(--font-body);
+  background: var(--cream);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+
+.app-container {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Progress Bar ── */
+.progress-bar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1.25rem 0;
+  background: linear-gradient(to bottom, var(--cream) 60%, transparent);
+}
+.progress-bar {
+  height: 4px;
+  background: oklch(90% 0.01 20);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--coral);
+  border-radius: 99px;
+  transition: width 400ms var(--ease-out-expo);
+  width: 0%;
+}
+
+/* ── Screens ── */
+.screen {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  padding: 0 1.25rem 2rem;
+}
+.screen.active { display: flex; }
+
+/* ── Start Screen ── */
+.start-screen {
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 2rem;
+}
+.start-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--teal);
+  margin-bottom: 0.5rem;
+}
+.start-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 8vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.start-title .highlight {
+  color: var(--coral);
+  position: relative;
+  display: inline-block;
+}
+.start-title .highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  height: 0.35em;
+  background: var(--mustard);
+  z-index: -1;
+  opacity: 0.6;
+  border-radius: 2px;
+}
+.start-desc {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 30ch;
+}
+.start-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--coral);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+.btn-primary {
+  margin-top: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 2rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--coral);
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-out-quint), box-shadow 150ms var(--ease-out-quint), background 150ms var(--ease-out-quint);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.btn-primary:hover { background: var(--coral-deep); }
+.btn-primary:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 8px oklch(58% 0.19 20 / 0.3);
+}
+.btn-primary:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.start-illustration {
+  margin-top: 2rem;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.eye-illustration {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 8px 32px oklch(0% 0 0 / 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: eyeFloat 3s ease-in-out infinite;
+}
+@keyframes eyeFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.eye-pupil {
+  width: 44px;
+  height: 44px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  position: relative;
+  transition: transform 50ms linear;
+}
+.eye-pupil::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border-radius: 50%;
+  top: 8px;
+  left: 10px;
+}
+
+/* ── Quiz Screen ── */
+.quiz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0 0.75rem;
+}
+.quiz-round {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--teal);
+}
+.quiz-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 0.5rem;
+}
+.quiz-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* Round 1: Reaction Tap */
+.reaction-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.reaction-target {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: var(--coral);
+  cursor: pointer;
+  transition: transform 100ms var(--ease-out-quint);
+  box-shadow: 0 4px 20px oklch(58% 0.19 20 / 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--surface);
+  user-select: none;
+}
+.reaction-target:active { transform: scale(0.88); }
+.reaction-target.waiting {
+  background: oklch(80% 0.02 20);
+  box-shadow: 0 4px 16px oklch(0% 0 0 / 0.08);
+  cursor: default;
+}
+.reaction-target.waiting:active { transform: scale(1); }
+.reaction-score {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+}
+.reaction-result {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  min-height: 1.5em;
+}
+
+/* Round 2: Color Temp */
+.color-temp-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+.color-preview {
+  width: 200px;
+  height: 200px;
+  border-radius: 24px;
+  transition: background 100ms linear;
+  box-shadow: 0 8px 32px oklch(0% 0 0 / 0.08);
+}
+.temp-slider-wrap {
+  width: 100%;
+  max-width: 320px;
+}
+.temp-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+.temp-slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(to right, oklch(70% 0.12 240), oklch(70% 0.16 60), oklch(70% 0.18 30));
+  outline: none;
+}
+.temp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--text-primary);
+  cursor: pointer;
+  box-shadow: 0 2px 8px oklch(0% 0 0 / 0.1);
+}
+.temp-confirm-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+/* Round 3: Neck Flex */
+.neck-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.neck-target-circle {
+  width: 180px;
+  height: 180px;
+  border: 3px dashed oklch(70% 0.03 20);
+  border-radius: 50%;
+  position: relative;
+}
+.neck-target-dot {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: var(--teal);
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 300ms var(--ease-out-quint);
+  box-shadow: 0 0 16px oklch(55% 0.12 195 / 0.5);
+}
+.neck-user-dot {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  background: var(--coral);
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 20px oklch(58% 0.19 20 / 0.5);
+  transition: all 100ms linear;
+  z-index: 2;
+}
+.neck-permission {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  max-width: 28ch;
+}
+
+/* Round 4: Don't Touch */
+.dont-touch-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  position: relative;
+  width: 100%;
+  min-height: 300px;
+}
+.dont-touch-countdown {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 15vw, 8rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1;
+  transition: color 300ms;
+}
+.dont-touch-countdown.danger { color: var(--danger); }
+.dont-touch-msg {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.dont-touch-bait {
+  position: absolute;
+  font-size: 1.5rem;
+  animation: baitPopIn 0.6s var(--ease-out-quint) both;
+  pointer-events: none;
+}
+@keyframes baitPopIn {
+  0% { opacity: 0; transform: scale(0.3) rotate(-10deg); }
+  70% { transform: scale(1.1) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.dont-touch-tap-zone {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+/* Round 5: Quiz */
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+.quiz-option {
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 2px solid oklch(88% 0.01 20);
+  border-radius: 16px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms var(--ease-out-quint), background 150ms var(--ease-out-quint), transform 100ms var(--ease-out-quint);
+  touch-action: manipulation;
+  user-select: none;
+}
+.quiz-option:hover { border-color: var(--teal-light); }
+.quiz-option:active { transform: scale(0.98); background: oklch(96% 0.01 20); }
+.quiz-option:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.quiz-option.selected {
+  border-color: var(--coral);
+  background: oklch(97% 0.04 20);
+}
+
+/* ── Result Screen ── */
+.result-screen {
+  align-items: center;
+  text-align: center;
+  padding-top: 2rem;
+}
+.result-emblem {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  font-size: 3.5rem;
+  box-shadow: 0 12px 40px oklch(0% 0 0 / 0.08);
+}
+.result-score-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+.result-score {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 12vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--coral);
+}
+.result-score-unit {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.result-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 4.5vw, 1.6rem);
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+.result-advice {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 34ch;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 2px 12px oklch(0% 0 0 / 0.04);
+}
+.result-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+.result-stat {
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 0.85rem 0.75rem;
+  text-align: center;
+  box-shadow: 0 2px 8px oklch(0% 0 0 / 0.03);
+}
+.result-stat-value {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+.result-stat-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+.btn-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.85rem 1.75rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 2px solid oklch(85% 0.015 20);
+  border-radius: 99px;
+  cursor: pointer;
+  transition: all 150ms var(--ease-out-quint);
+  margin-bottom: 1rem;
+}
+.btn-share:hover { border-color: var(--text-muted); }
+.btn-share:active { transform: scale(0.96); }
+.btn-retry {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-bottom: 1.5rem;
+}
+
+/* ── Next button (inline, not full width) ── */
+.btn-next-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1rem;
+}
+
+/* ── Animations ── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.anim-slide-up {
+  animation: slideUp 500ms var(--ease-out-expo) both;
+}
+.anim-fade-in {
+  animation: fadeIn 350ms var(--ease-out-expo) both;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text-primary);
+  color: var(--surface);
+  padding: 0.75rem 1.5rem;
+  border-radius: 99px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  z-index: 999;
+  animation: toastIn 350ms var(--ease-out-expo), toastOut 300ms var(--ease-out-expo) 1.8s forwards;
+  pointer-events: none;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app-container" id="app">
+
+  <!-- Progress Bar -->
+  <div class="progress-bar-wrap" id="progressWrap" style="display:none">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- Screen 0: Start -->
+  <div class="screen active start-screen" id="screen-0">
+    <p class="start-eyebrow">校园专属 · 互动测试</p>
+    <h1 class="start-title">你的<span class="highlight">屏幕</span><br>健康指数</h1>
+    <p class="start-desc">5 轮趣味挑战，测测你的眼睛、颈椎和灵魂是否还扛得住这块小屏幕。</p>
+    <div class="start-stats">
+      <div class="stat-item"><span class="stat-num" id="playerCount">3,284</span><span class="stat-label">人已测</span></div>
+      <div class="stat-item"><span class="stat-num">5</span><span class="stat-label">轮挑战</span></div>
+      <div class="stat-item"><span class="stat-num">~90s</span><span class="stat-label">预计用时</span></div>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">开始测试 →</button>
+    <div class="start-illustration">
+      <div class="eye-illustration">
+        <div class="eye-pupil" id="eyePupil"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 1: Round 1 - 视力大挑战 -->
+  <div class="screen" id="screen-1">
+    <div class="quiz-header">
+      <span class="quiz-round">Round 1</span>
+    </div>
+    <h2 class="quiz-title">视力大挑战</h2>
+    <p class="quiz-subtitle">盯紧屏幕！当色块变色时立刻点击，测测你的眼睛反应有多快。</p>
+    <div class="reaction-area">
+      <div class="reaction-target waiting" id="reactionTarget">准备</div>
+      <div class="reaction-score" id="reactionRound">第 <span id="reacRoundNum">1</span>/5 次</div>
+      <div class="reaction-result" id="reactionResult"></div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Round 2 - 蓝光敏感度 -->
+  <div class="screen" id="screen-2">
+    <div class="quiz-header">
+      <span class="quiz-round">Round 2</span>
+    </div>
+    <h2 class="quiz-title">蓝光敏感度</h2>
+    <p class="quiz-subtitle">拖动滑块，找到你眼睛最舒服的屏幕色温。</p>
+    <div class="color-temp-area">
+      <div class="color-preview" id="colorPreview" style="background:oklch(75% 0.08 100)"></div>
+      <div class="temp-slider-wrap">
+        <div class="temp-slider-labels"><span>偏冷（蓝光多）</span><span>偏暖（护眼）</span></div>
+        <input type="range" class="temp-slider" id="tempSlider" min="0" max="100" value="50">
+        <p class="temp-confirm-hint">调好了？点下方确认 →</p>
+      </div>
+    </div>
+    <div class="btn-next-wrap">
+      <button class="btn-primary" onclick="confirmTemp()">确认，我的舒适色温</button>
+    </div>
+  </div>
+
+  <!-- Screen 3: Round 3 - 颈椎灵活度 -->
+  <div class="screen" id="screen-3">
+    <div class="quiz-header">
+      <span class="quiz-round">Round 3</span>
+    </div>
+    <h2 class="quiz-title">颈椎灵活度</h2>
+    <p class="quiz-subtitle">倾斜手机，让红点追上蓝点目标。坚持 5 秒不跑偏就算过关！</p>
+    <div class="neck-area">
+      <div class="neck-target-circle" id="neckCircle">
+        <div class="neck-target-dot" id="neckTargetDot"></div>
+        <div class="neck-user-dot" id="neckUserDot"></div>
+      </div>
+      <div class="neck-permission" id="neckPermission">正在请求陀螺仪权限…</div>
+      <p class="reaction-result" id="neckScore" style="min-height:1.2em"></p>
+    </div>
+  </div>
+
+  <!-- Screen 4: Round 4 - 屏幕依赖度 -->
+  <div class="screen" id="screen-4">
+    <div class="quiz-header">
+      <span class="quiz-round">Round 4</span>
+    </div>
+    <h2 class="quiz-title">屏幕依赖度</h2>
+    <p class="quiz-subtitle">你能坚持多久不碰屏幕？倒计时期间忍住别点！</p>
+    <div class="dont-touch-area" id="dontTouchArea">
+      <div class="dont-touch-countdown" id="dontTouchTimer">8</div>
+      <p class="dont-touch-msg" id="dontTouchMsg">忍住别碰屏幕…</p>
+      <div class="dont-touch-tap-zone" id="dontTouchTapZone"></div>
+      <div id="dontTouchBait"></div>
+    </div>
+  </div>
+
+  <!-- Screen 5: Round 5 - 深夜修仙指数 -->
+  <div class="screen" id="screen-5">
+    <div class="quiz-header">
+      <span class="quiz-round">Round 5</span>
+    </div>
+    <h2 class="quiz-title">深夜修仙指数</h2>
+    <p class="quiz-subtitle" id="quiz5Question">Q1/3: 你晚上关灯后一般多久才放下手机？</p>
+    <div class="quiz-options" id="quiz5Options"></div>
+    <div class="btn-next-wrap" id="quiz5NextWrap" style="display:none">
+      <button class="btn-primary" id="quiz5NextBtn" onclick="nextQuiz5Question()">下一题</button>
+    </div>
+  </div>
+
+  <!-- Screen 6: Result -->
+  <div class="screen result-screen" id="screen-6">
+    <div class="result-emblem" id="resultEmblem"></div>
+    <div class="result-score-wrap">
+      <span class="result-score" id="resultScore">--</span>
+      <span class="result-score-unit">分</span>
+    </div>
+    <h2 class="result-title" id="resultTitle"></h2>
+    <div class="result-advice" id="resultAdvice"></div>
+    <div class="result-stats" id="resultStats"></div>
+    <button class="btn-share" onclick="shareResult()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      分享给室友
+    </button>
+    <button class="btn-retry" onclick="retryQuiz()">再测一次</button>
+  </div>
+
+</div>
+
+<script>
+/* ── State ── */
+const state = {
+  currentScreen: 0,
+  totalScreens: 7, // 0-6
+  scores: {
+    reaction: 0,    // ms average, lower is better
+    colorTemp: 50,  // raw slider value
+    neckScore: 0,   // 0-100
+    dontTouch: 0,   // seconds held
+    lateNight: 0,   // 0-100
+  },
+  reactionRounds: [],
+  reactionActive: false,
+  reactionTimeout: null,
+  neckTracking: false,
+  neckTargetX: 0,
+  neckTargetY: 0,
+  neckHits: 0,
+  neckFrames: 0,
+  dontTouchTimer: 8,
+  dontTouchInterval: null,
+  dontTouchFailed: false,
+  quiz5Answers: [],
+  quiz5Current: 0,
+};
+
+/* ── Navigation ── */
+function showScreen(idx) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById('screen-' + idx);
+  if (screen) screen.classList.add('active');
+  state.currentScreen = idx;
+
+  const wrap = document.getElementById('progressWrap');
+  const fill = document.getElementById('progressFill');
+  if (idx >= 1 && idx <= 5) {
+    wrap.style.display = 'block';
+    fill.style.width = ((idx) / 5 * 100) + '%';
+  } else if (idx === 6) {
+    fill.style.width = '100%';
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
+/* ── Start ── */
+function startQuiz() {
+  document.getElementById('playerCount').textContent =
+    (3284 + Math.floor(Math.random() * 20)).toLocaleString();
+  showScreen(1);
+  initReaction();
+}
+
+/* ── Round 1: Reaction ── */
+function initReaction() {
+  state.reactionRounds = [];
+  state.reactionActive = false;
+  const target = document.getElementById('reactionTarget');
+  target.classList.add('waiting');
+  target.textContent = '准备';
+  document.getElementById('reacRoundNum').textContent = '1';
+  document.getElementById('reactionResult').textContent = '';
+  scheduleReaction();
+}
+
+function scheduleReaction() {
+  const target = document.getElementById('reactionTarget');
+  const round = state.reactionRounds.length + 1;
+  if (round > 5) {
+    finishReaction();
+    return;
+  }
+  document.getElementById('reacRoundNum').textContent = round;
+  target.classList.add('waiting');
+  target.textContent = round;
+  const delay = 1200 + Math.random() * 2000;
+  state.reactionTimeout = setTimeout(() => {
+    state.reactionActive = true;
+    target.classList.remove('waiting');
+    target.textContent = '点！';
+    target.style.background = 'var(--coral)';
+    target._startTime = performance.now();
+    // auto-fail if not tapped in 2s
+    state.reactionTimeout = setTimeout(() => {
+      if (state.reactionActive) {
+        state.reactionActive = false;
+        state.reactionRounds.push(2000);
+        document.getElementById('reactionResult').textContent = '太慢了！没点到 😅';
+        target.style.background = '';
+        setTimeout(scheduleReaction, 600);
+      }
+    }, 2000);
+  }, delay);
+}
+
+document.getElementById('reactionTarget').addEventListener('click', () => {
+  if (!state.reactionActive) {
+    // tapped too early
+    clearTimeout(state.reactionTimeout);
+    const t = document.getElementById('reactionTarget');
+    t.classList.add('waiting');
+    t.textContent = '太快了';
+    t.style.background = '';
+    document.getElementById('reactionResult').textContent = '别急！等变色再点～';
+    state.reactionRounds.push(2500); // penalty
+    setTimeout(scheduleReaction, 800);
+    return;
+  }
+  const elapsed = performance.now() - document.getElementById('reactionTarget')._startTime;
+  state.reactionActive = false;
+  clearTimeout(state.reactionTimeout);
+  state.reactionRounds.push(Math.round(elapsed));
+  const t = document.getElementById('reactionTarget');
+  t.classList.add('waiting');
+  t.textContent = Math.round(elapsed) + 'ms';
+  t.style.background = '';
+  const emoji = elapsed < 200 ? '⚡神速' : elapsed < 350 ? '👏不错' : elapsed < 550 ? '😐还行' : '🐢偏慢';
+  document.getElementById('reactionResult').textContent = emoji;
+  setTimeout(scheduleReaction, 600);
+});
+
+function finishReaction() {
+  const avg = state.reactionRounds.reduce((a,b) => a+b, 0) / state.reactionRounds.length;
+  state.scores.reaction = avg;
+  showScreen(2);
+}
+
+/* ── Round 2: Color Temp ── */
+const tempSlider = document.getElementById('tempSlider');
+const colorPreview = document.getElementById('colorPreview');
+tempSlider.addEventListener('input', () => {
+  const v = parseInt(tempSlider.value);
+  // Map 0(cool) to 100(warm) across hue from blue-ish to warm
+  const hue = 240 - (v / 100) * 210; // 240(blue) to 30(warm orange)
+  const chroma = 0.06 + (v / 100) * 0.1;
+  colorPreview.style.background = `oklch(75% ${chroma} ${hue})`;
+});
+// init
+colorPreview.style.background = `oklch(75% 0.11 135)`;
+
+function confirmTemp() {
+  state.scores.colorTemp = parseInt(tempSlider.value);
+  showScreen(3);
+  initNeck();
+}
+
+/* ── Round 3: Neck Flex ── */
+function initNeck() {
+  state.neckTracking = false;
+  state.neckHits = 0;
+  state.neckFrames = 0;
+  state.neckTargetX = (Math.random() - 0.5) * 1.2;
+  state.neckTargetY = (Math.random() - 0.5) * 1.2;
+  const td = document.getElementById('neckTargetDot');
+  td.style.top = (50 + state.neckTargetY * 35) + '%';
+  td.style.left = (50 + state.neckTargetX * 35) + '%';
+  document.getElementById('neckScore').textContent = '';
+  document.getElementById('neckPermission').textContent = '正在请求陀螺仪权限…';
+
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    // iOS 13+
+    DeviceOrientationEvent.requestPermission()
+      .then(perm => {
+        if (perm === 'granted') startNeckTracking();
+        else fallbackNeck();
+      })
+      .catch(() => fallbackNeck());
+  } else if ('DeviceOrientationEvent' in window) {
+    startNeckTracking();
+  } else {
+    fallbackNeck();
+  }
+}
+
+function startNeckTracking() {
+  state.neckTracking = true;
+  document.getElementById('neckPermission').textContent = '倾斜手机，让红点靠近蓝点！';
+  window.addEventListener('deviceorientation', onNeckOrientation);
+  // Track for 8 seconds
+  setTimeout(() => {
+    finishNeck();
+  }, 8000);
+}
+
+function onNeckOrientation(e) {
+  if (!state.neckTracking) return;
+  // beta: front/back tilt (-180 to 180), gamma: left/right tilt (-90 to 90)
+  const beta = Math.max(-45, Math.min(45, e.beta || 0)) / 45;
+  const gamma = Math.max(-45, Math.min(45, e.gamma || 0)) / 45;
+  const ud = document.getElementById('neckUserDot');
+  ud.style.top = (50 + gamma * 40) + '%';
+  ud.style.left = (50 + beta * 40) + '%';
+
+  // Check proximity
+  const dx = gamma - state.neckTargetX;
+  const dy = beta - state.neckTargetY;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  state.neckFrames++;
+  if (dist < 0.2) state.neckHits++;
+}
+
+function finishNeck() {
+  window.removeEventListener('deviceorientation', onNeckOrientation);
+  state.neckTracking = false;
+  const ratio = state.neckFrames > 0 ? state.neckHits / state.neckFrames : 0;
+  state.scores.neckScore = Math.round(ratio * 100);
+  document.getElementById('neckPermission').textContent = '测试完成！';
+  document.getElementById('neckScore').textContent = '命中率: ' + state.scores.neckScore + '%';
+  setTimeout(() => showScreen(4), 1200);
+  setTimeout(() => initDontTouch(), 1200);
+}
+
+function fallbackNeck() {
+  // Simulate: ask user to tilt and tap
+  state.scores.neckScore = 50 + Math.floor(Math.random() * 45);
+  document.getElementById('neckPermission').textContent = '（模拟模式）请尝试左右转动脖子～';
+  document.getElementById('neckScore').textContent = '请等待…';
+  setTimeout(() => {
+    document.getElementById('neckScore').textContent = '颈椎灵活度: ' + state.scores.neckScore + '%';
+    setTimeout(() => showScreen(4), 1000);
+    setTimeout(() => initDontTouch(), 1000);
+  }, 2500);
+}
+
+/* ── Round 4: Don't Touch ── */
+function initDontTouch() {
+  state.dontTouchTimer = 8;
+  state.dontTouchFailed = false;
+  document.getElementById('dontTouchTimer').textContent = state.dontTouchTimer;
+  document.getElementById('dontTouchTimer').classList.remove('danger');
+  document.getElementById('dontTouchMsg').textContent = '忍住别碰屏幕…';
+  document.getElementById('dontTouchBait').innerHTML = '';
+  const tapZone = document.getElementById('dontTouchTapZone');
+  tapZone.onpointerdown = () => {
+    if (state.dontTouchInterval) {
+      state.dontTouchFailed = true;
+      clearInterval(state.dontTouchInterval);
+      state.dontTouchInterval = null;
+      document.getElementById('dontTouchMsg').textContent = '你碰了！屏幕依赖度+100 🫠';
+      document.getElementById('dontTouchTimer').classList.add('danger');
+      state.scores.dontTouch = state.dontTouchTimer;
+      setTimeout(() => showScreen(5), 1500);
+      setTimeout(() => initQuiz5(), 1500);
+    }
+  };
+
+  state.dontTouchInterval = setInterval(() => {
+    state.dontTouchTimer--;
+    document.getElementById('dontTouchTimer').textContent = state.dontTouchTimer;
+    if (state.dontTouchTimer <= 3) {
+      document.getElementById('dontTouchTimer').classList.add('danger');
+    }
+    // Random bait messages
+    if (state.dontTouchTimer === 5) {
+      const baits = ['有新消息！📬', '有人@你！', '快看朋友圈！', '红包来了！'];
+      const bait = baits[Math.floor(Math.random() * baits.length)];
+      const el = document.createElement('div');
+      el.className = 'dont-touch-bait';
+      el.textContent = bait;
+      el.style.top = (20 + Math.random() * 40) + '%';
+      el.style.left = (10 + Math.random() * 60) + '%';
+      document.getElementById('dontTouchBait').appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }
+    if (state.dontTouchTimer <= 0) {
+      clearInterval(state.dontTouchInterval);
+      state.dontTouchInterval = null;
+      document.getElementById('dontTouchMsg').textContent = '坚持住了！自律力 MAX 💪';
+      state.scores.dontTouch = 8;
+      setTimeout(() => showScreen(5), 1000);
+      setTimeout(() => initQuiz5(), 1000);
+    }
+  }, 1000);
+}
+
+/* ── Round 5: Late Night Quiz ── */
+const quiz5Data = [
+  {
+    question: '晚上关灯后，你一般多久才放下手机？',
+    options: [
+      { text: '关灯即睡，手机丢一边', score: 100 },
+      { text: '刷 10-20 分钟困了就睡', score: 75 },
+      { text: '半小时到一个小时', score: 45 },
+      { text: '刷到凌晨一两点是常态', score: 15 },
+      { text: '天亮说晚安 🌅', score: 0 },
+    ],
+  },
+  {
+    question: '深夜看屏幕，你的姿势通常是？',
+    options: [
+      { text: '端正坐着，灯光充足', score: 100 },
+      { text: '靠着床头，半躺半坐', score: 60 },
+      { text: '侧躺，手机怼脸', score: 30 },
+      { text: '趴着，屏幕距离 10cm', score: 10 },
+    ],
+  },
+  {
+    question: '早上醒来第一件事是？',
+    options: [
+      { text: '伸懒腰，拉开窗帘', score: 100 },
+      { text: '先喝口水再拿手机', score: 70 },
+      { text: '闭眼摸手机看消息', score: 35 },
+      { text: '手机闹钟响后直接刷半小时', score: 10 },
+    ],
+  },
+];
+
+function initQuiz5() {
+  state.quiz5Current = 0;
+  state.quiz5Answers = [];
+  renderQuiz5Question();
+}
+
+function renderQuiz5Question() {
+  const q = quiz5Data[state.quiz5Current];
+  document.getElementById('quiz5Question').textContent =
+    'Q' + (state.quiz5Current + 1) + '/3: ' + q.question;
+  const optsContainer = document.getElementById('quiz5Options');
+  optsContainer.innerHTML = '';
+  document.getElementById('quiz5NextWrap').style.display = 'none';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt.text;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#quiz5Options .quiz-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.quiz5Answers[state.quiz5Current] = opt.score;
+      document.getElementById('quiz5NextWrap').style.display = 'flex';
+      const nextBtn = document.getElementById('quiz5NextBtn');
+      nextBtn.textContent = state.quiz5Current < 2 ? '下一题' : '查看结果';
+    });
+    optsContainer.appendChild(btn);
+  });
+}
+
+function nextQuiz5Question() {
+  if (state.quiz5Answers[state.quiz5Current] === undefined) return;
+  state.quiz5Current++;
+  if (state.quiz5Current >= 3) {
+    state.scores.lateNight = Math.round(
+      state.quiz5Answers.reduce((a,b) => a+b, 0) / 3
+    );
+    showScreen(6);
+    showResults();
+  } else {
+    renderQuiz5Question();
+  }
+}
+
+/* ── Results ── */
+function showResults() {
+  // Normalize scores to 0-100
+  const reactScore = Math.max(0, Math.min(100, Math.round((1 - (state.scores.reaction - 150) / 800) * 100)));
+  const tempScore = state.scores.colorTemp > 60 ? 90 : state.scores.colorTemp > 40 ? 70 : state.scores.colorTemp > 20 ? 50 : 30;
+  const neckScore = state.scores.neckScore;
+  const touchScore = state.scores.dontTouch >= 8 ? 100 : state.scores.dontTouch >= 5 ? 60 : state.scores.dontTouch >= 3 ? 35 : 15;
+  const nightScore = state.scores.lateNight;
+
+  const total = Math.round((reactScore + tempScore + neckScore + touchScore + nightScore) / 5);
+  document.getElementById('resultScore').textContent = total;
+
+  let title, emoji, bgColor, advice;
+  if (total >= 85) {
+    title = '屏幕养生大师';
+    emoji = '🧘';
+    bgColor = 'oklch(92% 0.06 145)';
+    advice = '你的屏幕健康指数堪称校园典范！眼睛透亮、颈椎灵活、作息规律——你就是室友口中的"电子圣人"。继续保持这份自律，活到老看到老。';
+  } else if (total >= 65) {
+    title = '屏幕健康优等生';
+    emoji = '😎';
+    bgColor = 'oklch(93% 0.08 120)';
+    advice = '整体不错！你的屏幕习惯在同龄人中算得上鹤立鸡群。不过深夜偶尔还是会多刷两下——建议把手机定时放远一点，别让床头的充电线成为熬夜的帮凶。';
+  } else if (total >= 40) {
+    title = '屏幕亚健康选手';
+    emoji = '😅';
+    bgColor = 'oklch(90% 0.09 80)';
+    advice = '你的屏幕健康状况发出了"黄牌警告"。眼睛干涩、脖子僵硬这些小信号已经开始敲门了。试试 20-20-20 法则：每 20 分钟，看 20 英尺远，持续 20 秒。';
+  } else if (total >= 20) {
+    title = '重度屏幕依赖者';
+    emoji = '🫠';
+    bgColor = 'oklch(88% 0.11 30)';
+    advice = '你可能需要和手机谈一场"冷静期"了。屏幕已经成为你身体的延伸器官——但别担心，认识到问题就是改变的第一步。今晚试试睡前半小时把手机放在够不着的地方？';
+  } else {
+    title = '电子菩萨转世失败';
+    emoji = '💀';
+    bgColor = 'oklch(85% 0.09 15)';
+    advice = '你的屏幕健康指数已经触底反弹（物理上）。如果屏幕是个人，你们已经领证了。建议立即执行"数字戒毒"：每天设置屏幕使用时间上限，把手机调成灰度模式，重新发现三次元世界的美好。';
+  }
+
+  document.getElementById('resultEmblem').textContent = emoji;
+  document.getElementById('resultEmblem').style.background = bgColor;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultAdvice').textContent = advice;
+
+  document.getElementById('resultStats').innerHTML = `
+    <div class="result-stat"><div class="result-stat-value">${reactScore}</div><div class="result-stat-label">视力反应力</div></div>
+    <div class="result-stat"><div class="result-stat-value">${tempScore}</div><div class="result-stat-label">蓝光敏感度</div></div>
+    <div class="result-stat"><div class="result-stat-value">${neckScore}</div><div class="result-stat-label">颈椎灵活度</div></div>
+    <div class="result-stat"><div class="result-stat-value">${touchScore}</div><div class="result-stat-label">屏幕依赖度</div></div>
+    <div class="result-stat"><div class="result-stat-value">${nightScore}</div><div class="result-stat-label">深夜修仙指数</div></div>
+    <div class="result-stat"><div class="result-stat-value">${total}</div><div class="result-stat-label">综合健康指数</div></div>
+  `;
+}
+
+function shareResult() {
+  const total = document.getElementById('resultScore').textContent;
+  const title = document.getElementById('resultTitle').textContent;
+  const shareText = `📱 我的屏幕健康指数：${total}分——「${title}」\n快来测测你的眼睛和颈椎还能撑多久！`;
+  if (navigator.share) {
+    navigator.share({ title: '你的屏幕健康指数', text: shareText, url: window.location.href })
+      .catch(() => {});
+  } else {
+    navigator.clipboard.writeText(shareText).then(() => {
+      showToast('结果已复制，快发到群里吧！');
+    }).catch(() => showToast('长按页面截图分享给朋友吧'));
+  }
+}
+
+function retryQuiz() {
+  Object.assign(state, {
+    currentScreen: 0,
+    scores: { reaction: 0, colorTemp: 50, neckScore: 0, dontTouch: 0, lateNight: 0 },
+    reactionRounds: [],
+    reactionActive: false,
+    neckTracking: false,
+    neckHits: 0,
+    neckFrames: 0,
+    dontTouchTimer: 8,
+    dontTouchFailed: false,
+    quiz5Answers: [],
+    quiz5Current: 0,
+  });
+  if (state.reactionTimeout) clearTimeout(state.reactionTimeout);
+  if (state.dontTouchInterval) clearInterval(state.dontTouchInterval);
+  window.removeEventListener('deviceorientation', onNeckOrientation);
+  showScreen(0);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2300);
+}
+
+/* ── Eye animation ── */
+document.addEventListener('mousemove', (e) => {
+  const pupil = document.getElementById('eyePupil');
+  if (!pupil) return;
+  const rect = pupil.parentElement.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = (e.clientX - cx) / 20;
+  const dy = (e.clientY - cy) / 20;
+  pupil.style.transform = `translate(${Math.min(12, Math.max(-12, dx))}px, ${Math.min(12, Math.max(-12, dy))}px)`;
+});
+</script>
+</body>
+</html>
